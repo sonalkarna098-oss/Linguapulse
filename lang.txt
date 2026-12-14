@@ -1,0 +1,156 @@
+| Language              | Code    |
+| --------------------- | ------- |
+| Afrikaans             | `af`    |
+| Arabic                | `ar`    |
+| Bengali               | `bn`    |
+| Bosnian               | `bs`    |
+| Catalan               | `ca`    |
+| Czech                 | `cs`    |
+| Danish                | `da`    |
+| German                | `de`    |
+| Greek                 | `el`    |
+| English               | `en`    |
+| Esperanto             | `eo`    |
+| Spanish               | `es`    |
+| Estonian              | `et`    |
+| Finnish               | `fi`    |
+| French                | `fr`    |
+| Gujarati              | `gu`    |
+| Hindi                 | `hi`    |
+| Croatian              | `hr`    |
+| Hungarian             | `hu`    |
+| Armenian              | `hy`    |
+| Indonesian            | `id`    |
+| Icelandic             | `is`    |
+| Italian               | `it`    |
+| Japanese              | `ja`    |
+| Javanese              | `jw`    |
+| Khmer                 | `km`    |
+| Kannada               | `kn`    |
+| Korean                | `ko`    |
+| Latin                 | `la`    |
+| Latvian               | `lv`    |
+| Malayalam             | `ml`    |
+| Marathi               | `mr`    |
+| Burmese               | `my`    |
+| Nepali                | `ne`    |
+| Dutch                 | `nl`    |
+| Norwegian             | `no`    |
+| Polish                | `pl`    |
+| Portuguese            | `pt`    |
+| Romanian              | `ro`    |
+| Russian               | `ru`    |
+| Sinhala               | `si`    |
+| Slovak                | `sk`    |
+| Albanian              | `sq`    |
+| Serbian               | `sr`    |
+| Sundanese             | `su`    |
+| Swedish               | `sv`    |
+| Swahili               | `sw`    |
+| Tamil                 | `ta`    |
+| Telugu                | `te`    |
+| Thai                  | `th`    |
+| Filipino              | `tl`    |
+| Turkish               | `tr`    |
+| Ukrainian             | `uk`    |
+| Urdu                  | `ur`    |
+| Vietnamese            | `vi`    |
+| Chinese (Simplified)  | `zh-CN` |
+| Chinese (Traditional) | `zh-TW` |
+
+
+pipeline {
+    agent any
+
+    environment {
+        SONAR_HOME = tool 'SonarScanner'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/sonalkarna098-oss/translation.git'
+            }
+        }
+
+        stage('Verify Python') {
+            steps {
+                bat 'python --version'
+                bat 'pip --version'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                bat 'pip install -r requirements.txt'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                bat '''
+                pytest --cov=app1 --cov-report=xml
+                '''
+            }
+        }
+
+        stage('Verify Flask App') {
+            steps {
+                bat 'python -c "import app1; print(\'Flask application loaded successfully.\')"'
+            }
+        }
+
+        stage('Run SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    withCredentials([string(credentialsId: 'sonar-token123', variable: 'SONAR_TOKEN')]) {
+                        bat """
+                        dir
+                        if exist coverage.xml (
+                            echo coverage.xml found
+                        ) else (
+                            echo coverage.xml NOT FOUND
+                            exit /b 1
+                        )
+
+                        "%SONAR_HOME%\\bin\\sonar-scanner.bat" ^
+                        -Dsonar.projectKey=translationAPI ^
+                        -Dsonar.projectName="Translation App" ^
+                        -Dsonar.projectVersion=1.0 ^
+                        -Dsonar.sources=. ^
+                        -Dsonar.sourceEncoding=UTF-8 ^
+                        -Dsonar.python.version=3.13 ^
+                        -Dsonar.python.coverage.reportPaths=coverage.xml ^
+                        -Dsonar.host.url=http://localhost:9002 ^
+                        -Dsonar.token=%SONAR_TOKEN%
+                        """
+                    }
+                }
+            }
+        }
+
+    }
+
+    post {
+
+        success {
+            echo '===================================='
+            echo 'Build Successful!'
+            echo 'SonarQube Analysis Completed Successfully!'
+            echo '===================================='
+        }
+
+        failure {
+            echo '===================================='
+            echo 'Build Failed!'
+            echo 'Check the console output for details.'
+            echo '===================================='
+        }
+
+        always {
+            cleanWs()
+        }
+    }
+}

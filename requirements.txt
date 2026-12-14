@@ -1,0 +1,9 @@
+Flask
+deep-translator==1.11.4
+gTTS==2.5.1
+gunicorn==21.2.0
+requests==2.32.3
+pytest==9.0.2
+coverage==7.6.1
+pytest
+pytest-cov
