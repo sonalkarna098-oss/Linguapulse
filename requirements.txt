@@ -1,9 +1,9 @@
 
-pytest
-pytest-cov
 Flask
 requests
 edge-tts
 deep-translator
 gTTS
 gunicorn
+pytest
+pytest-cov
