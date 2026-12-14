@@ -1,9 +1,7 @@
 
 Flask
 requests
-edge-tts
+edge-tts==7.2.7
 deep-translator
 gTTS
 gunicorn
-pytest
-pytest-cov
